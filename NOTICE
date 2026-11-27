@@ -1,0 +1,11 @@
+AgentIsland — Local Read-Only AI Coding Agent Status Hub for macOS
+
+This project extracts and adapts the macOS Dynamic Island / Notch UI,
+mascot animations, sound effects, and screen/notch geometry from Cindy:
+  https://github.com/makecindy/cindy
+  Copyright 2026 XD Inc.
+  Licensed under the Apache License, Version 2.0
+
+NotchShape silhouette adapted from Code Island (via Cindy):
+  Copyright (c) 2026 wxtsky
+  Licensed under the MIT License
