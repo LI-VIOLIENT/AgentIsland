@@ -42,6 +42,8 @@ Cindy 原版包含完整的 Electron 桌面助手与基于 Hook 的审批交互�
 
 ## 环境要求与快速开始
 
+### macOS（原生 SwiftUI + AppKit）
+
 - **macOS 14.0+**
 - **Xcode / Swift 5.10+**
 
@@ -53,7 +55,7 @@ swift test
 chmod +x scripts/build-app.sh
 ./scripts/build-app.sh --install
 
-# 3. 或手动打开
+# 3. 点击应用图标直接打开偏好设置（可随时点击左上角 × 关闭设置，灵动岛将在顶部继续运行）
 open /Applications/AgentIsland.app
 ```
 
@@ -61,6 +63,31 @@ open /Applications/AgentIsland.app
 
 ```bash
 swift run AgentIsland --dump-sessions
+```
+
+### Windows（Electron + TypeScript 跨平台版）
+
+- **Windows 10 / 11 (x64)**（内置 Node `node:sqlite` 只读引擎，无需额外编译 C++ 原生模块）
+- 同样严格遵守 **Zero-Hook 只读监听**：读取 `%USERPROFILE%\.gemini\antigravity`、`%USERPROFILE%\.codex` 与 `%USERPROFILE%\.claude`，绝不修改任何 `hooks.json` 或 `settings.json`。
+- **交互一致性**：直接运行 `Agent Island.exe` 会打开偏好设置窗口；点击右上角 `×` 仅隐藏设置，顶部悬浮灵动岛与系统托盘继续运行；再次运行程序或点击灵动岛齿轮即可重新打开设置。
+
+```bash
+cd windows
+
+# 1. 安装依赖并同步 Cindy 角色/音效素材
+npm install
+
+# 2. 运行单元测试与 400+ 轮故障注入稳定性压测
+npm test
+
+# 3. 运行真实 Electron 端到端冒烟测试
+npm run test:e2e
+
+# 4. 打包 Windows x64 绿色便携版（release/win-unpacked/Agent Island.exe 与 zip 压缩包）
+npm run dist:win
+
+# 如需在 Windows 本机生成带自定义 exe 图标的 NSIS 安装包，将 electron-builder.yml 中 signAndEditExecutable 设为 true 后运行：
+# npm run dist:win-nsis
 ```
 
 ---
@@ -71,7 +98,7 @@ swift run AgentIsland --dump-sessions
 AgentIsland/
 ├── Package.swift
 ├── scripts/
-│   ├── build-app.sh              # Release 构建、图标生成、签名与安装脚本
+│   ├── build-app.sh              # macOS Release 构建、图标生成、签名与安装脚本
 │   └── generate-icon.swift
 ├── Sources/AgentIsland/
 │   ├── App/                      # AppDelegate、菜单栏、偏好设置与独立详情窗口、通知服务
@@ -79,7 +106,15 @@ AgentIsland/
 │   ├── Models/                   # 会话数据模型、ContextUsage、AppSettings
 │   ├── Monitors/                 # 三端只读监听器（agy / Codex / Claude）、SQLite/Tail 读取、跳到对话
 │   └── Resources/                # Cindy 角色素材、提示音与动画 GIF
-├── Tests/AgentIslandTests/       # 监听器、生命周期、布局几何与 Token 阈值单元测试
+├── Tests/AgentIslandTests/       # macOS 监听器、生命周期、布局几何与 Token 阈值单元测试
+├── windows/                      # Windows 版（Electron + TypeScript + node:sqlite）
+│   ├── electron-builder.yml
+│   ├── scripts/                  # 资源同步、ICO 生成、Renderer 打包与 E2E 冒烟测试
+│   ├── src/main/                 # 主进程、只读监听器、系统托盘与多窗口管理
+│   ├── src/preload/              # ContextBridge 安全 IPC 桥
+│   ├── src/renderer/             # 顶部灵动岛、偏好设置、独立详情页 UI
+│   ├── src/shared/               # 跨进程类型、Token 阈值、文本清洗与 Cindy 素材配置
+│   └── tests/                    # 单元测试与稳定性压测
 ├── LICENSE
 ├── NOTICE
 └── THIRD_PARTY_NOTICES.md

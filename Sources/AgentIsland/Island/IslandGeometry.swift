@@ -46,7 +46,7 @@ enum AgentIslandGeometryConstants {
     static let expandedIslandMinContentWidth: CGFloat = 380
     static let expandedIslandDefaultContentWidth: CGFloat = 460
     static let expandedIslandMaxContentWidth: CGFloat = 920
-    static let expandedIslandHardwareNotchSideWidth: CGFloat = 96
+    static let expandedIslandHardwareNotchSideWidth: CGFloat = 116
     static let expandedIslandHardwareNotchHorizontalPadding: CGFloat = 36
     static let expandedIslandScreenEdgeGutter: CGFloat = 112
     static let compactIslandResizeHitWidth: CGFloat = 18
@@ -270,14 +270,15 @@ public struct AgentIslandLayout: Equatable {
         preferredContentWidth: CGFloat?,
         compactBadgeWidth: CGFloat
     ) -> CGFloat {
-        let idleExpandedWidth: CGFloat = 380
+        let idleExpandedWidth = max(380, minContentWidth(expanded: true, screenMetrics: screenMetrics))
         let carrierInset = expanded ? AgentIslandGeometryConstants.expandedIslandCarrierExpandedInset : AgentIslandGeometryConstants.compactIslandCarrierInset
         let availableWidth = max(1, availableFrameWidth - carrierInset * 2)
         if expanded {
+            let minExpanded = minContentWidth(expanded: true, screenMetrics: screenMetrics)
             let preferred = preferredContentWidth.map {
-                min(AgentIslandGeometryConstants.expandedIslandMaxContentWidth, max(AgentIslandGeometryConstants.expandedIslandMinContentWidth, $0))
+                min(AgentIslandGeometryConstants.expandedIslandMaxContentWidth, max(minExpanded, $0))
             }
-            return min(preferred ?? (hasSession ? AgentIslandGeometryConstants.expandedIslandDefaultContentWidth : idleExpandedWidth), availableWidth)
+            return min(preferred ?? (hasSession ? max(AgentIslandGeometryConstants.expandedIslandDefaultContentWidth, minExpanded) : idleExpandedWidth), availableWidth)
         }
         let preferred = preferredContentWidth.map { desiredWidth in
             let maxWidth = min(AgentIslandGeometryConstants.expandedIslandMaxContentWidth, availableWidth)

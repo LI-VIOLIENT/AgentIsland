@@ -3,43 +3,55 @@ import SwiftUI
 
 @MainActor
 public final class SettingsWindowController: NSObject, NSWindowDelegate {
-    private var window: NSPanel?
+    private var window: NSWindow?
     private let settings: AppSettings
     private let store: AgentHubStore
+    private let onToggleIslandExpand: () -> Void
+    private let onQuit: () -> Void
     private let onWindowClosed: () -> Void
     private var lastShownAt: Date = .distantPast
 
     public init(
         settings: AppSettings,
         store: AgentHubStore,
+        onToggleIslandExpand: @escaping () -> Void = {},
+        onQuit: @escaping () -> Void = { MainActor.assumeIsolated { NSApp.terminate(nil) } },
         onWindowClosed: @escaping () -> Void
     ) {
         self.settings = settings
         self.store = store
+        self.onToggleIslandExpand = onToggleIslandExpand
+        self.onQuit = onQuit
         self.onWindowClosed = onWindowClosed
         super.init()
     }
 
     public func show() {
-        let win: NSPanel
+        if NSApp.activationPolicy() != .regular {
+            NSApp.setActivationPolicy(.regular)
+        }
+
+        let win: NSWindow
         if let existing = window {
             win = existing
         } else {
-            let view = SettingsView(settings: settings, store: store)
-            let created = NSPanel(
-                contentRect: NSRect(x: 0, y: 0, width: 620, height: 620),
+            let view = SettingsView(
+                settings: settings,
+                store: store,
+                onToggleIslandExpand: onToggleIslandExpand,
+                onQuit: onQuit
+            )
+            let created = NSWindow(
+                contentRect: NSRect(x: 0, y: 0, width: 640, height: 660),
                 styleMask: [.titled, .closable, .miniaturizable, .resizable],
                 backing: .buffered,
                 defer: false
             )
             created.title = "Agent Island 偏好设置"
             created.contentView = NSHostingView(rootView: view)
-            created.isFloatingPanel = false
-            created.hidesOnDeactivate = false
-            created.becomesKeyOnlyIfNeeded = false
             created.isReleasedWhenClosed = false
-            created.collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary]
-            created.minSize = NSSize(width: 580, height: 520)
+            created.collectionBehavior = [.moveToActiveSpace, .fullScreenPrimary]
+            created.minSize = NSSize(width: 580, height: 540)
             created.delegate = self
             window = created
             win = created
@@ -71,18 +83,23 @@ public final class SettingsWindowController: NSObject, NSWindowDelegate {
             NSApp.activate()
         }
         NSRunningApplication.current.activate(options: [.activateAllWindows])
-        win.orderFrontRegardless()
         win.makeKeyAndOrderFront(nil)
+        win.orderFrontRegardless()
+        win.makeFirstResponder(nil)
 
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { [weak win] in
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) { [weak win] in
             guard let win, win.isVisible else { return }
             NSApp.activate(ignoringOtherApps: true)
             if #available(macOS 14.0, *) {
                 NSApp.activate()
             }
             NSRunningApplication.current.activate(options: [.activateAllWindows])
-            win.orderFrontRegardless()
             win.makeKeyAndOrderFront(nil)
+        }
+
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { [weak win] in
+            guard let win, win.isVisible, win.level == .floating else { return }
+            win.level = .normal
         }
     }
 
@@ -90,10 +107,23 @@ public final class SettingsWindowController: NSObject, NSWindowDelegate {
         window?.isVisible ?? false
     }
 
+    public func windowDidBecomeKey(_ notification: Notification) {
+        if Date().timeIntervalSince(lastShownAt) > 0.12 {
+            window?.level = .normal
+        }
+    }
+
     public func windowDidResignKey(_ notification: Notification) {
         if Date().timeIntervalSince(lastShownAt) > 0.35 {
             window?.level = .normal
         }
+    }
+
+    public func windowShouldClose(_ sender: NSWindow) -> Bool {
+        sender.level = .normal
+        sender.orderOut(nil)
+        onWindowClosed()
+        return false
     }
 
     public func windowWillClose(_ notification: Notification) {
@@ -105,20 +135,39 @@ public final class SettingsWindowController: NSObject, NSWindowDelegate {
 private struct SettingsView: View {
     @ObservedObject var settings: AppSettings
     @ObservedObject var store: AgentHubStore
+    let onToggleIslandExpand: () -> Void
+    let onQuit: () -> Void
 
     var body: some View {
-        TabView {
-            appearanceTab
-                .tabItem { Label("灵动岛与角色", systemImage: "sparkles") }
+        VStack(spacing: 0) {
+            TabView {
+                appearanceTab
+                    .tabItem { Label("灵动岛与角色", systemImage: "sparkles") }
 
-            monitorsTab
-                .tabItem { Label("只读数据源", systemImage: "eye") }
+                monitorsTab
+                    .tabItem { Label("只读数据源", systemImage: "eye") }
 
-            alertsTab
-                .tabItem { Label("通知与音效", systemImage: "bell") }
+                alertsTab
+                    .tabItem { Label("通知与音效", systemImage: "bell") }
+            }
+            .padding(16)
+
+            Divider()
+
+            HStack(spacing: 10) {
+                Text("点击左上角 × 关闭设置，灵动岛将在顶部继续运行")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                Spacer()
+                Button("展开灵动岛", action: onToggleIslandExpand)
+                    .buttonStyle(.bordered)
+                Button("退出 Agent Island", action: onQuit)
+                    .buttonStyle(.bordered)
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 10)
         }
-        .padding(16)
-        .frame(minWidth: 580, idealWidth: 600, minHeight: 520, idealHeight: 580)
+        .frame(minWidth: 580, idealWidth: 620, minHeight: 540, idealHeight: 620)
     }
 
     private var appearanceTab: some View {
@@ -440,6 +489,7 @@ private struct ContextTokenThresholdRow: View {
     let onUpdate: (Int) -> Void
 
     @State private var draftK: String = ""
+    @State private var lastTextEmittedTokens: Int? = nil
     @FocusState private var isFocused: Bool
 
     private var clampedSliderK: Double {
@@ -463,6 +513,9 @@ private struct ContextTokenThresholdRow: View {
                     get: { clampedSliderK },
                     set: { newK in
                         let rounded = Int((newK / 10.0).rounded()) * 10_000
+                        isFocused = false
+                        lastTextEmittedTokens = nil
+                        draftK = "\(rounded / 1000)"
                         onUpdate(rounded)
                     }
                 ),
@@ -490,6 +543,9 @@ private struct ContextTokenThresholdRow: View {
                 value: Binding(
                     get: { tokens / 1000 },
                     set: { newK in
+                        isFocused = false
+                        lastTextEmittedTokens = nil
+                        draftK = "\(newK)"
                         onUpdate(newK * 1000)
                     }
                 ),
@@ -502,7 +558,9 @@ private struct ContextTokenThresholdRow: View {
             draftK = "\(tokens / 1000)"
         }
         .onChange(of: tokens) { _, newTokens in
-            if !isFocused {
+            if lastTextEmittedTokens == newTokens {
+                lastTextEmittedTokens = nil
+            } else {
                 draftK = "\(newTokens / 1000)"
             }
         }
@@ -510,7 +568,9 @@ private struct ContextTokenThresholdRow: View {
             guard isFocused else { return }
             let digits = newValue.trimmingCharacters(in: .whitespacesAndNewlines)
             if let k = Int(digits), k >= 10, k <= 2000 {
-                onUpdate(k * 1000)
+                let emitted = k * 1000
+                lastTextEmittedTokens = emitted
+                onUpdate(emitted)
             }
         }
         .onChange(of: isFocused) { _, focused in

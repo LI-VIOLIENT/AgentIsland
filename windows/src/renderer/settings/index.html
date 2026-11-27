@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Agent Island 偏好设置</title>
+  <link rel="stylesheet" href="./settings.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <nav class="tab-bar" role="tablist">
+      <button class="tab-btn active" data-tab="appearance">灵动岛与角色</button>
+      <button class="tab-btn" data-tab="monitors">只读数据源</button>
+      <button class="tab-btn" data-tab="alerts">通知与音效</button>
+    </nav>
+
+    <main id="tab-content" class="tab-content"></main>
+
+    <footer class="footer-bar">
+      <span class="footer-hint">点击右上角 × 关闭设置，灵动岛将在顶部与系统托盘继续运行</span>
+      <div class="footer-actions">
+        <button id="btn-toggle-expand" class="btn-secondary">展开灵动岛</button>
+        <button id="btn-quit" class="btn-secondary">退出 Agent Island</button>
+      </div>
+    </footer>
+  </div>
+  <script src="./app.js"></script>
+</body>
+</html>

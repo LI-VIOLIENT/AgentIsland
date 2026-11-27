@@ -16,13 +16,15 @@ if CommandLine.arguments.dropFirst().contains("--dump-sessions") {
     exit(0)
 }
 
-// Single-instance guard: if launched again from Launchpad or Spotlight, wake up the running island.
+// Single-instance guard: if launched again from Launchpad, Spotlight, or Applications,
+// activate the running app and directly open Settings.
 if let bundleId = Bundle.main.bundleIdentifier {
     let existing = NSRunningApplication.runningApplications(withBundleIdentifier: bundleId)
         .filter { $0.processIdentifier != ProcessInfo.processInfo.processIdentifier }
-    if !existing.isEmpty {
+    if let running = existing.first {
+        running.activate(options: [.activateAllWindows])
         DistributedNotificationCenter.default().postNotificationName(
-            agentIslandActivateNotificationName,
+            agentIslandOpenSettingsNotificationName,
             object: nil,
             userInfo: nil,
             deliverImmediately: true

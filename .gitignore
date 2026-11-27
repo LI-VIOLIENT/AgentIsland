@@ -6,3 +6,8 @@ dist/
 *.xcworkspace
 xcuserdata/
 Package.resolved
+windows/node_modules/
+windows/dist-main/
+windows/dist-renderer/
+windows/release/
+windows/assets/

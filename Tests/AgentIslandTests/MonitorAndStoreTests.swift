@@ -185,8 +185,13 @@ final class MonitorAndStoreTests: XCTestCase {
             """,
         ])
 
+        let now = DateParser.parse("2026-11-26T09:05:00Z")!
+        try FileManager.default.setAttributes([.modificationDate: now], ofItemAtPath: runningRollout.path)
+        try FileManager.default.setAttributes([.modificationDate: now.addingTimeInterval(-600)], ofItemAtPath: completedRollout.path)
+        try FileManager.default.setAttributes([.modificationDate: now.addingTimeInterval(-6 * 86400)], ofItemAtPath: staleAbortRollout.path)
+
         let monitor = CodexMonitor(baseDirectory: codexDir)
-        let sessions = try XCTUnwrap(monitor.fetchSessions(limit: 10, now: Date()))
+        let sessions = try XCTUnwrap(monitor.fetchSessions(limit: 10, now: now))
         XCTAssertEqual(sessions.count, 3)
 
         let running = try XCTUnwrap(sessions.first { $0.rawSessionId == "th-1" })
@@ -519,6 +524,52 @@ final class MonitorAndStoreTests: XCTestCase {
         XCTAssertEqual(compactFrame.y, expandedFrame.y)
         XCTAssertEqual(compactFrame.width, expandedFrame.width)
         XCTAssertEqual(compactFrame.height, expandedFrame.height)
+    }
+
+    func testNotchedIdleExpandedLayoutPreservesToolbarWidth() {
+        let notchedScreen = AgentIslandScreenMetrics(
+            displayId: 1,
+            frame: AgentIslandRect(x: 0, y: 0, width: 1728, height: 1117),
+            hasNotch: true,
+            hasSystemIsland: false,
+            notchWidth: 210,
+            topBarHeight: 37,
+            menuBarHeight: 37,
+            safeAreaTop: 37,
+            isMain: true,
+            signature: "1728x1117"
+        )
+        let expandedIdleState = AgentIslandDisplayState(
+            compactReminder: nil,
+            visible: true,
+            mode: "expanded",
+            notchStatus: "expanded",
+            displayPolicy: "manualExpanded",
+            displaySurface: "sessionList",
+            layoutMode: "normal",
+            shadowVisible: true,
+            currentSessionId: nil,
+            expandedDisplayId: 1,
+            pillSnapshot: .empty,
+            sessions: [],
+            totalCount: 0,
+            measuredContentHeight: 164,
+            strings: .fallback,
+            soundEnabled: true,
+            mascotSkin: "cindy",
+            updatedAt: 0
+        )
+        let layout = AgentIslandLayout.compute(
+            state: expandedIdleState,
+            availableFrameWidth: 800,
+            locallyHovered: false,
+            notchBaselineHeight: 37,
+            screenMetrics: notchedScreen,
+            hardwareNotchLayoutEnabled: true,
+            preferredContentWidth: nil
+        )
+        let sideWidth = (layout.width - layout.notchWidth - 36) / 2
+        XCTAssertGreaterThanOrEqual(sideWidth, 110)
     }
 
     func testSQLiteFileFingerprintDetectsUnchangedAndWALMutation() throws {

@@ -3,7 +3,7 @@ import SwiftUI
 
 @MainActor
 public final class DetailWindowController: NSObject, NSWindowDelegate {
-    private var window: NSPanel?
+    private var window: NSWindow?
     private let store: AgentHubStore
     private let settings: AppSettings
     private let onLocateInIsland: (String) -> Void
@@ -24,6 +24,10 @@ public final class DetailWindowController: NSObject, NSWindowDelegate {
     }
 
     public func show(session: MonitoredSession) {
+        if NSApp.activationPolicy() != .regular {
+            NSApp.setActivationPolicy(.regular)
+        }
+
         let rootView = SessionDetailWindowView(
             initialSession: session,
             store: store,
@@ -33,13 +37,13 @@ public final class DetailWindowController: NSObject, NSWindowDelegate {
             onLocateInIsland: { [weak self] id in self?.onLocateInIsland(id) }
         )
 
-        let win: NSPanel
+        let win: NSWindow
         if let existing = window {
             existing.contentView = NSHostingView(rootView: rootView)
             existing.title = "\(session.agent.displayName) · \(session.title)"
             win = existing
         } else {
-            let created = NSPanel(
+            let created = NSWindow(
                 contentRect: NSRect(x: 0, y: 0, width: 640, height: 560),
                 styleMask: [.titled, .closable, .miniaturizable, .resizable],
                 backing: .buffered,
@@ -47,11 +51,8 @@ public final class DetailWindowController: NSObject, NSWindowDelegate {
             )
             created.title = "\(session.agent.displayName) · \(session.title)"
             created.contentView = NSHostingView(rootView: rootView)
-            created.isFloatingPanel = false
-            created.hidesOnDeactivate = false
-            created.becomesKeyOnlyIfNeeded = false
             created.isReleasedWhenClosed = false
-            created.collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary]
+            created.collectionBehavior = [.moveToActiveSpace, .fullScreenPrimary]
             created.appearance = NSAppearance(named: .darkAqua)
             created.backgroundColor = NSColor(white: 0.08, alpha: 1.0)
             created.delegate = self
@@ -81,18 +82,22 @@ public final class DetailWindowController: NSObject, NSWindowDelegate {
             NSApp.activate()
         }
         NSRunningApplication.current.activate(options: [.activateAllWindows])
-        win.orderFrontRegardless()
         win.makeKeyAndOrderFront(nil)
+        win.orderFrontRegardless()
 
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { [weak win] in
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) { [weak win] in
             guard let win, win.isVisible else { return }
             NSApp.activate(ignoringOtherApps: true)
             if #available(macOS 14.0, *) {
                 NSApp.activate()
             }
             NSRunningApplication.current.activate(options: [.activateAllWindows])
-            win.orderFrontRegardless()
             win.makeKeyAndOrderFront(nil)
+        }
+
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { [weak win] in
+            guard let win, win.isVisible, win.level == .floating else { return }
+            win.level = .normal
         }
     }
 
@@ -100,10 +105,23 @@ public final class DetailWindowController: NSObject, NSWindowDelegate {
         window?.isVisible ?? false
     }
 
+    public func windowDidBecomeKey(_ notification: Notification) {
+        if Date().timeIntervalSince(lastShownAt) > 0.12 {
+            window?.level = .normal
+        }
+    }
+
     public func windowDidResignKey(_ notification: Notification) {
         if Date().timeIntervalSince(lastShownAt) > 0.35 {
             window?.level = .normal
         }
+    }
+
+    public func windowShouldClose(_ sender: NSWindow) -> Bool {
+        sender.level = .normal
+        sender.orderOut(nil)
+        onWindowClosed()
+        return false
     }
 
     public func windowWillClose(_ notification: Notification) {

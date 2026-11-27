@@ -338,7 +338,9 @@ public final class IslandCoordinator: ObservableObject {
             store.refreshNow()
         case "open-settings":
             collapse(setCooldown: false)
-            onOpenSettings?()
+            DispatchQueue.main.async { [weak self] in
+                self?.onOpenSettings?()
+            }
         case "open-host-app":
             if let sessionId = payload["sessionId"] as? String,
                let session = store.sessions.first(where: { $0.id == sessionId }) {

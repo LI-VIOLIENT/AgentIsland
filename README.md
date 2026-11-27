@@ -42,6 +42,8 @@ While Cindy provides an Electron-based desktop assistant and hook-driven approva
 
 ## Requirements & Quick Start
 
+### macOS (Native SwiftUI + AppKit)
+
 - **macOS 14.0+**
 - **Xcode / Swift 5.10+**
 
@@ -53,7 +55,7 @@ swift test
 chmod +x scripts/build-app.sh
 ./scripts/build-app.sh --install
 
-# 3. Or launch manually after installing
+# 3. Clicking the app icon opens Settings directly; closing with × hides Settings while the top island keeps running
 open /Applications/AgentIsland.app
 ```
 
@@ -61,6 +63,31 @@ You can also inspect discovered local sessions via CLI without launching the GUI
 
 ```bash
 swift run AgentIsland --dump-sessions
+```
+
+### Windows (Electron + TypeScript Edition)
+
+- **Windows 10 / 11 (x64)** — uses Electron's built-in Node `node:sqlite` read-only engine (zero native C++ addon compilation).
+- **Strictly Read-Only (Zero-Hook)**: monitors `%USERPROFILE%\.gemini\antigravity`, `%USERPROFILE%\.codex`, and `%USERPROFILE%\.claude` without modifying any `hooks.json` or `settings.json`.
+- Launching `Agent Island.exe` opens Settings directly; clicking `×` hides Settings while the top Dynamic Island and system tray stay active; re-launching or clicking the island gear icon brings Settings back.
+
+```bash
+cd windows
+
+# 1. Install dependencies & sync Cindy mascots/sounds
+npm install
+
+# 2. Run unit tests + 400-cycle fault-injection soak test
+npm test
+
+# 3. Run live Electron E2E smoke test
+npm run test:e2e
+
+# 4. Package portable Windows x64 build (release/win-unpacked/Agent Island.exe + zip)
+npm run dist:win
+
+# On Windows, set signAndEditExecutable: true in electron-builder.yml and run:
+# npm run dist:win-nsis
 ```
 
 ---
@@ -71,7 +98,7 @@ swift run AgentIsland --dump-sessions
 AgentIsland/
 ├── Package.swift
 ├── scripts/
-│   ├── build-app.sh              # Release build, icon generation, ad-hoc sign & install
+│   ├── build-app.sh              # macOS Release build, icon generation, ad-hoc sign & install
 │   └── generate-icon.swift
 ├── Sources/AgentIsland/
 │   ├── App/                      # AppDelegate, MenuBar, Settings & Detail windows, Notifications
@@ -79,7 +106,15 @@ AgentIsland/
 │   ├── Models/                   # Session models, ContextUsage, AppSettings
 │   ├── Monitors/                 # Read-only monitors (agy, Codex, Claude), SQLite/tail helpers, HostAppNavigator
 │   └── Resources/                # Cindy mascots, sounds, and running-agent.gif
-├── Tests/AgentIslandTests/       # Monitor, store lifecycle, geometry, and threshold unit tests
+├── Tests/AgentIslandTests/       # macOS monitor, store lifecycle, geometry, and threshold unit tests
+├── windows/                      # Windows edition (Electron + TypeScript + node:sqlite)
+│   ├── electron-builder.yml
+│   ├── scripts/                  # Asset sync, ICO generator, renderer bundler & live E2E smoke test
+│   ├── src/main/                 # Main process, read-only monitors, tray & multi-window managers
+│   ├── src/preload/              # ContextBridge preload API
+│   ├── src/renderer/             # Top Dynamic Island, Settings & Detail UIs
+│   ├── src/shared/               # Shared types, token thresholds, sanitizer & Cindy asset catalog
+│   └── tests/                    # Unit tests + stability soak tests
 ├── LICENSE
 ├── NOTICE
 └── THIRD_PARTY_NOTICES.md

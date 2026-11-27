@@ -1,0 +1,26 @@
+{
+  "name": "agent-island-windows",
+  "version": "0.2.0",
+  "description": "Agent Island for Windows — strictly read-only Dynamic Island status hub for Antigravity (agy), Codex, and Claude Code, adapted from makecindy/cindy.",
+  "main": "dist-main/main/index.js",
+  "license": "Apache-2.0",
+  "scripts": {
+    "sync-assets": "node scripts/sync-assets.mjs",
+    "build:main": "tsc -p tsconfig.json",
+    "build:renderer": "node scripts/build-renderer.mjs",
+    "build": "npm run sync-assets && npm run build:main && npm run build:renderer",
+    "test": "vitest run",
+    "test:e2e": "node scripts/smoke-e2e.mjs",
+    "start": "npm run build && electron .",
+    "dist:win": "npm run build && electron-builder --win zip dir --x64 --config electron-builder.yml",
+    "dist:win-nsis": "npm run build && electron-builder --win nsis zip dir --x64 --config electron-builder.yml"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.25.0",
+    "typescript": "^5.7.3",
+    "vitest": "^3.0.5"
+  }
+}

@@ -631,22 +631,37 @@ struct IdleIslandView: View {
 
             Spacer(minLength: 8)
 
-            Button {
-                if selectedFilter != .all {
-                    eventSink(["type": "select-filter", "filter": AgentFilter.all.rawValue])
-                } else {
-                    eventSink(["type": "refresh-now"])
+            HStack(spacing: 6) {
+                Button {
+                    if selectedFilter != .all {
+                        eventSink(["type": "select-filter", "filter": AgentFilter.all.rawValue])
+                    } else {
+                        eventSink(["type": "refresh-now"])
+                    }
+                } label: {
+                    Text(selectedFilter != .all ? "看全部" : "刷新")
+                        .font(.system(size: 10.5, weight: .medium))
+                        .foregroundColor(Color.white.opacity(0.75))
+                        .padding(.horizontal, 9)
+                        .frame(height: 22)
+                        .background(Color.white.opacity(0.08))
+                        .clipShape(Capsule())
                 }
-            } label: {
-                Text(selectedFilter != .all ? "看全部" : "刷新")
-                    .font(.system(size: 10.5, weight: .medium))
-                    .foregroundColor(Color.white.opacity(0.75))
-                    .padding(.horizontal, 9)
-                    .frame(height: 22)
-                    .background(Color.white.opacity(0.08))
-                    .clipShape(Capsule())
+                .buttonStyle(.plain)
+
+                Button {
+                    eventSink(["type": "open-settings"])
+                } label: {
+                    Text("设置")
+                        .font(.system(size: 10.5, weight: .medium))
+                        .foregroundColor(Color.white.opacity(0.75))
+                        .padding(.horizontal, 9)
+                        .frame(height: 22)
+                        .background(Color.white.opacity(0.08))
+                        .clipShape(Capsule())
+                }
+                .buttonStyle(.plain)
             }
-            .buttonStyle(.plain)
         }
         .frame(maxWidth: .infinity, minHeight: AgentIslandGeometryConstants.expandedIslandMultiRowHeight, alignment: .leading)
         .padding(.horizontal, 14)
@@ -1954,6 +1969,8 @@ struct ExpandedSessionHeaderLine: View {
             Text(sourceLabel(for: session.agentKind))
                 .font(.system(size: 9.5, weight: .semibold, design: .monospaced))
                 .foregroundColor(.white.opacity(0.45))
+                .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false)
                 .padding(.horizontal, 5)
                 .padding(.vertical, 1.5)
                 .background(Color.white.opacity(0.07))
@@ -2044,6 +2061,7 @@ struct SessionStatusLabel: View {
             Text(elapsedLabel(startedAt: session.lastActivityAt, updatedAt: updatedAt))
                 .font(.system(size: 9.5, design: .monospaced))
                 .foregroundColor(.white.opacity(0.35))
+                .transaction { $0.animation = nil }
         }
         .lineLimit(1)
         .fixedSize(horizontal: true, vertical: false)
